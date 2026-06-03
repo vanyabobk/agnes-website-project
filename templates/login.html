@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<!--
+  =====================================================================
+   ФОРМА ВХОДА В ПАНЕЛЬ АДМИНИСТРАТОРА (/admin/login)
+   Простая защита панели заявок паролем (сессия Flask).
+  =====================================================================
+-->
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Вход — панель администратора «Агнес»</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600&family=Manrope:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}?v=3">
+</head>
+<body>
+    <main class="auth-wrap">
+        <div class="auth-card reveal is-visible">
+            <a href="/" class="brand auth-brand">Агнес<span>.</span></a>
+            <p class="eyebrow">Панель администратора</p>
+            <h1 class="auth-title">Вход в систему</h1>
+            <p class="auth-sub">Введите пароль, чтобы управлять заявками.</p>
+
+            {% if error %}
+            <div class="auth-error">{{ error }}</div>
+            {% endif %}
+
+            <form method="POST" class="auth-form">
+                <label class="field">
+                    <span>Пароль</span>
+                    <input type="password" name="password" placeholder="••••••••"
+                           autofocus required>
+                </label>
+                <button type="submit" class="btn btn--primary btn--full">Войти</button>
+            </form>
+
+            <a href="/" class="auth-back">← Вернуться на сайт</a>
+        </div>
+    </main>
+</body>
+</html>

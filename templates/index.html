@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<!--
+  =====================================================================
+   КЛИЕНТСКИЙ ИНТЕРФЕЙС — форма-калькулятор стоимости банкета.
+   Ресторан ООО "Агнес" (г. Санкт-Петербург).
+
+   Дизайн: лёгкий, минималистичный, с большим количеством воздуха.
+   Карточки услуг (залы, меню, доп. услуги) генерируются сервером из
+   базы данных через Jinja2. Цена каждой услуги передаётся в data-
+   атрибутах, откуда её читает JavaScript для расчёта сметы «на лету».
+  =====================================================================
+-->
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Агнес — банкеты в Санкт-Петербурге</title>
+    <meta name="description" content="Калькулятор стоимости банкета и оформление заявки. Свадьбы, корпоративы, дни рождения. Ресторан «Агнес», Санкт-Петербург.">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400&family=Manrope:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}?v=6">
+</head>
+<body>
+
+    <!-- ШАПКА -->
+    <header class="topbar">
+        <div class="container topbar__inner topbar__inner--center">
+            <a href="#top" class="brand">Агнес<span>.</span></a>
+        </div>
+    </header>
+
+    <!-- HERO -->
+    <section class="hero" id="top">
+        <div class="container">
+            <p class="eyebrow reveal">Банкеты &middot; Санкт-Петербург</p>
+            <h1 class="hero__title reveal" style="--reveal-delay: 0.08s">Банкет, который<br>запомнится <em>надолго</em></h1>
+            <p class="hero__lead reveal" style="--reveal-delay: 0.16s">
+                Подберите меню и услуги, мгновенно увидите стоимость и
+                оставьте заявку. Свадьбы, корпоративы, дни рождения и любые
+                другие поводы — под каждый свой формат.
+            </p>
+            <div class="hero__actions reveal" style="--reveal-delay: 0.24s">
+                <a href="#occasion" class="btn btn--primary">Рассчитать стоимость</a>
+                <a href="#builder" class="btn btn--text">Перейти к меню →</a>
+            </div>
+        </div>
+    </section>
+
+    <main class="container" id="builder">
+        <div class="layout">
+
+            <!-- ========================= ЛЕВАЯ КОЛОНКА: КОНСТРУКТОР ========================= -->
+            <form id="calc-form" class="builder" novalidate>
+
+                <!-- ШАГ 1. Повод мероприятия -->
+                <section class="step reveal" id="occasion">
+                    <h2><span class="num">1</span> Повод мероприятия</h2>
+                    <p class="step-sub">Выберите тип события — это поможет нам подобрать формат.</p>
+
+                    <div class="occasions">
+                        <button type="button" class="occ" data-occasion="Свадьба">
+                            <span class="occ__icon">❀</span>
+                            <span class="occ__title">Свадьба</span>
+                            <span class="occ__check">✓</span>
+                        </button>
+                        <button type="button" class="occ" data-occasion="Корпоратив">
+                            <span class="occ__icon">◈</span>
+                            <span class="occ__title">Корпоратив</span>
+                            <span class="occ__check">✓</span>
+                        </button>
+                        <button type="button" class="occ" data-occasion="День рождения">
+                            <span class="occ__icon">✦</span>
+                            <span class="occ__title">День рождения</span>
+                            <span class="occ__check">✓</span>
+                        </button>
+                        <button type="button" class="occ occ--other" data-occasion="other">
+                            <span class="occ__icon">＋</span>
+                            <span class="occ__title">Другое</span>
+                            <span class="occ__check">✓</span>
+                        </button>
+                    </div>
+
+                    <!-- Поле для собственного повода (показывается при выборе «Другое») -->
+                    <div class="occ-custom" id="occ-custom">
+                        <label for="occasion_custom">Опишите ваш повод</label>
+                        <input type="text" id="occasion_custom" maxlength="80"
+                               placeholder="Например: юбилей, выпускной, годовщина…">
+                    </div>
+
+                    <!-- Предупреждение, если повод не выбран -->
+                    <p class="occ-warning" id="occ-warning" hidden>
+                        Пожалуйста, выберите повод мероприятия, чтобы продолжить.
+                    </p>
+
+                    <!-- Скрытое поле — итоговое значение повода уходит на сервер.
+                         id отличается от id секции (#occasion), иначе getElementById
+                         вернул бы секцию, а не это поле. -->
+                    <input type="hidden" id="occasion-value" name="occasion" value="">
+                </section>
+
+                <!-- ШАГ 2. Количество гостей -->
+                <section class="step reveal">
+                    <h2><span class="num">2</span> Количество гостей</h2>
+                    <input type="number" id="guests" name="guests" class="guests-input"
+                           min="1" max="150" value="30" required>
+                    <small class="hint">Влияет на стоимость меню (цена указана за одного гостя).</small>
+                </section>
+
+                <!-- ШАГ 3. Выбор меню -->
+                <section class="step reveal">
+                    <h2><span class="num">3</span> Выберите меню</h2>
+                    <div class="cards">
+                        {% for menu in menus %}
+                        <label class="card">
+                            <input type="radio" name="menu" value="{{ menu['code'] }}"
+                                   data-name="{{ menu['name'] }}"
+                                   data-price="{{ menu['price'] }}"
+                                   data-price-type="{{ menu['price_type'] }}"
+                                   {% if loop.first %}checked{% endif %}>
+                            <div class="card-body">
+                                <div class="card-title">{{ menu['name'] }}</div>
+                                <div class="card-desc">{{ menu['description'] }}</div>
+                                <div class="card-price">{{ '{:,.0f}'.format(menu['price']).replace(',', ' ') }} ₽ / гость</div>
+                            </div>
+                        </label>
+                        {% endfor %}
+                    </div>
+                </section>
+
+                <!-- ШАГ 4. Дополнительные услуги -->
+                <section class="step reveal">
+                    <h2><span class="num">4</span> Дополнительные услуги</h2>
+                    <div class="cards">
+                        {% for extra in extras %}
+                        <label class="card">
+                            <input type="checkbox" name="extra" value="{{ extra['code'] }}"
+                                   data-name="{{ extra['name'] }}"
+                                   data-price="{{ extra['price'] }}"
+                                   data-price-type="{{ extra['price_type'] }}">
+                            <div class="card-body">
+                                <div class="card-title">{{ extra['name'] }}</div>
+                                <div class="card-desc">{{ extra['description'] }}</div>
+                                <div class="card-price">{{ '{:,.0f}'.format(extra['price']).replace(',', ' ') }} ₽</div>
+                            </div>
+                        </label>
+                        {% endfor %}
+                    </div>
+                </section>
+
+                <!-- ШАГ 5. Контактные данные -->
+                <section class="step reveal">
+                    <h2><span class="num">5</span> Ваши контактные данные</h2>
+                    <div class="fields">
+                        <label class="field">
+                            <span>Имя</span>
+                            <input type="text" id="customer_name" name="customer_name"
+                                   placeholder="Например, Иван Иванов" required>
+                        </label>
+                        <label class="field">
+                            <span>Телефон</span>
+                            <input type="tel" id="customer_phone" name="customer_phone"
+                                   value="+7 " placeholder="+7 (912) 345-67-89" required>
+                            <small class="hint">Введите 10 цифр номера — код +7 уже подставлен.</small>
+                        </label>
+                        <label class="field">
+                            <span>Дата банкета</span>
+                            <input type="date" id="event_date" name="event_date" required>
+                        </label>
+                        <label class="field field-wide">
+                            <span>Пожелания (необязательно)</span>
+                            <textarea id="comment" name="comment" rows="2"
+                                      placeholder="Особые пожелания, бюджет, детали…"></textarea>
+                        </label>
+                    </div>
+                </section>
+            </form>
+
+            <!-- ========================= ПРАВАЯ КОЛОНКА: СМЕТА ========================= -->
+            <aside class="summary reveal" id="summary">
+                <div class="summary-box">
+                    <h2>Ваша смета</h2>
+
+                    <!-- Выбранный повод -->
+                    <div class="summary-occasion" id="summary-occasion" hidden>
+                        <span class="summary-occasion__label">Повод</span>
+                        <span class="summary-occasion__value" id="summary-occasion-value">—</span>
+                    </div>
+
+                    <!-- Сюда JavaScript динамически вставляет строки сметы -->
+                    <ul id="summary-items" class="summary-items"></ul>
+
+                    <div class="summary-total">
+                        <span>Итого</span>
+                        <span id="summary-total" class="total-value">0 ₽</span>
+                    </div>
+
+                    <button type="submit" form="calc-form" id="submit-btn" class="btn btn--primary btn--full">
+                        Оформить заявку
+                    </button>
+
+                    <p class="summary-note">Расчёт бесплатный и ни к чему не обязывает.</p>
+
+                    <!-- Блок для сообщений об успехе или ошибках -->
+                    <div id="result" class="result" hidden></div>
+                </div>
+            </aside>
+
+        </div>
+    </main>
+
+    <footer class="site-footer">
+        <div class="container site-footer__inner">
+            <span class="brand brand--light">Агнес<span>.</span></span>
+            <p>ООО «Агнес», г. Санкт-Петербург</p>
+        </div>
+    </footer>
+
+    <script src="{{ url_for('static', filename='script.js') }}?v=6"></script>
+</body>
+</html>
